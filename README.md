@@ -7,17 +7,27 @@ This repository contains all the code nessecary to create your own version of ht
 To get your search engine running quickly on a single Linux host:
  1. Install Docker with Docker Compose
  2. Run `docker compose build; docker compose up`
- 3. Run `bash start.sh`
+ 3. Run `bash run.sh`
  4. Visit `http://your-ip:3000`
 
 ### Converting Data
-This is the hard part and completely up to you. You need to convert data into a standard format before it can be imported. See `sample.json` for the example data.
+This is the hard part and completely up to you. You need to convert data into a standard format before it can be imported. See `sample.jsonl` for the example data.
 
 ### Importing Data
-Data imports are done using the SimplePostTool included with Solr. You can download a copy of the **binary release** [here](https://solr.apache.org/downloads.html), and import data with the following command after extracting Solr:
-  `bin/post -c BigData -p 8983 -host <your host> path/to/your/file`
+The old SimplePostTool (`bin/post`) is gone in Solr 10, and on every supported version it routes `.jsonl` files to the Tika `/update/extract` handler, which is not loaded by default (Solr 9) or removed entirely (Solr 10). `/update` also rejects the `application/jsonl` content type directly. The version-independent recipe is to stream the file in batches of JSON arrays with `import-jsonl.py`:
 
-Docs are available here: https://solr.apache.org/guide/solr/latest/indexing-guide/post-tool.html
+  `convert-and-import-jsonl.py DATA.csv
+  convert-and-import-jsonl.py DATA.xlsx -o out.jsonl
+  convert-and-import-jsonl.py DATA.csv --url http://HOST:8983/solr/COLL/update
+      [--batch 5000] [--commit-within MS] [--id-field email]`
+
+
+It validates each line, posts in batches of 5,000, retries a failed batch document-by-document so one bad record can't sink the rest, and hard-commits at the end. Works unchanged against Solr 9 and 10. Documents carrying an `id` field overwrite in place, so re-running an import does not create duplicates.
+
+Always verify an import afterwards:
+  `curl 'http://<your host>:8983/solr/BigData/select?q=*:*&rows=0'` and compare `numFound` to your source line count.
+
+Note: schemaless mode is disabled on BigData (see run.sh), so fields not defined in the schema are silently dropped on import.
 
 ### Making Changes
 If you make changes to code in the "dataapp" directory, you can re-build your app by re-running step 1 of Quickstart.
