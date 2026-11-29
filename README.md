@@ -14,7 +14,7 @@ To get your search engine running quickly on a single Linux host:
 This is the hard part and completely up to you. You need to convert data into a standard format before it can be imported. See `sample.jsonl` for the example data.
 
 ### Importing Data
-The old SimplePostTool (`bin/post`) is gone in Solr 10, and on every supported version it routes `.jsonl` files to the Tika `/update/extract` handler, which is not loaded by default (Solr 9) or removed entirely (Solr 10). `/update` also rejects the `application/jsonl` content type directly. The version-independent recipe is to stream the file in batches of JSON arrays with `import-jsonl.py`:
+The old SimplePostTool (`bin/post`) is gone in Solr 10, and on every supported version it routes `.jsonl` files to the Tika `/update/extract` handler, which is not loaded by default (Solr 9) or removed entirely (Solr 10). `/update` also rejects the `application/jsonl` content type directly. The version-independent recipe is to stream the file in batches of JSON arrays with `convert-and-import-jsonl.py`:
 
   `convert-and-import-jsonl.py DATA.csv
   convert-and-import-jsonl.py DATA.xlsx -o out.jsonl
